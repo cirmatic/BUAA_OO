@@ -43,4 +43,21 @@ public class Sin implements Factor {
     public String toString() {
         return "sin(" + factor.toString() + ")" + "^" + exp;
     }
+
+    public Term derive() {
+        Term term = new Term("+"); // sin求导没有负号
+        if (this.exp == 0) {
+            term.addFactor(new Number("0"));
+            return term;
+        }
+        if (this.exp > 1) {
+            term.addFactor(new Number(String.valueOf(this.exp)));
+            term.addFactor(new Sin(this.factor, String.valueOf(this.exp - 1)));
+        }
+        term.addFactor(new Cos(this.factor, "1"));
+        term = Term.mergeTerm(term, this.factor.derive());
+
+        return term;
+    }
 }
+

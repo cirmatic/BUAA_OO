@@ -7,6 +7,19 @@ public class Expr {
         this.terms = new ArrayList<>();
     }
 
+    public static Expr mergeExpr(Expr expr1, Expr expr2) {
+        if (expr1 == null) {
+            return expr2;
+        }
+        if (expr2 == null) {
+            return expr1;
+        }
+        Expr expr = new Expr();
+        expr1.terms.forEach(expr::addTerm);
+        expr2.terms.forEach(expr::addTerm);
+        return expr;
+    }
+
     public void addTerm(Term term) {
         this.terms.add(term);
     }
@@ -26,5 +39,19 @@ public class Expr {
             sb.append(term.toString());
         }
         return sb.toString();
+    }
+
+    public Expr derive() {
+        Expr expr = new Expr();
+        for (Term it : this.terms) {
+            expr = Expr.mergeExpr(expr, it.derive());
+        }
+        return expr;
+    }
+
+    public void negate() {
+        for (Term it : this.terms) {
+            it.negate();
+        }
     }
 }

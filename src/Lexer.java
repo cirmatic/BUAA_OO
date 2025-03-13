@@ -40,8 +40,9 @@ public class Lexer {
             } else if (input.charAt(pos) == 'x') {
                 tokens.add(new Token(Token.Type.VAR, "x"));
                 pos++;
-            } else if (input.charAt(pos) == 'f') {
-                tokens.add(new Token(Token.Type.FUNC, "f"));
+            } else if (input.charAt(pos) == 'f' || input.charAt(pos) == 'g'
+                || input.charAt(pos) == 'h') {
+                tokens.add(new Token(Token.Type.FUNC, String.valueOf(input.charAt(pos))));
                 pos++;
             } else if (input.charAt(pos) == 's') {
                 tokens.add(new Token(Token.Type.SIN, "sin"));
@@ -49,20 +50,30 @@ public class Lexer {
             } else if (input.charAt(pos) == 'c') {
                 tokens.add(new Token(Token.Type.COS, "cos"));
                 pos += 3;
+            } else if (input.charAt(pos) == 'd') {
+                tokens.add(new Token(Token.Type.DX, "dx"));
+                pos += 2;
             } else {
-                StringBuilder sb = new StringBuilder();
-                char nowChar = input.charAt(pos);
-                while (nowChar >= '0' && nowChar <= '9') {
-                    sb.append(nowChar);
-                    pos++;
-                    if (pos >= lenth) {
-                        break;
-                    }
-                    nowChar = input.charAt(pos);
-                }
-                tokens.add(new Token(Token.Type.NUM, sb.toString()));
+                pos = getNumber(pos, input);
             }
         }
+    }
+
+    private int getNumber(int pos, String input) {
+        int lenth = input.length();
+        int newPos = pos;
+        StringBuilder sb = new StringBuilder();
+        char nowChar = input.charAt(newPos);
+        while (nowChar >= '0' && nowChar <= '9') {
+            sb.append(nowChar);
+            newPos++;
+            if (newPos >= lenth) {
+                break;
+            }
+            nowChar = input.charAt(newPos);
+        }
+        tokens.add(new Token(Token.Type.NUM, sb.toString()));
+        return newPos;
     }
 
     public Token getCurToken() {

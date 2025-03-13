@@ -83,7 +83,9 @@ public class Unit {
             else if (newSin.containsKey(poly.negate())) {
                 Poly polyNegate = poly.negate();
                 newSin.put(polyNegate, newSin.get(polyNegate).add(this.sin.get(poly)));
-                coe = coe.negate();
+                if (this.sin.get(poly).testBit(0)) {
+                    coe = coe.negate();
+                }
             }
             else {
                 newSin.put(poly, this.sin.get(poly));

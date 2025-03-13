@@ -30,5 +30,6 @@ bin/
 
 ### all ###
 *
+.idea/**
 !src/**
 !src/

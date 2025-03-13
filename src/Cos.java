@@ -43,4 +43,21 @@ public class Cos implements Factor {
     public String toString() {
         return "cos(" + factor.toString() + ")" + "^" + exp;
     }
+
+    public Term derive() {
+        Term term = new Term("-1"); // cos 求导一定有负号
+        if (this.exp == 0) {
+            term.addFactor(new Number("0"));
+            return term;
+        }
+
+        if (this.exp > 1) {
+            term.addFactor(new Number(String.valueOf(this.exp)));
+            term.addFactor(new Cos(this.factor, String.valueOf(this.exp - 1)));
+        }
+        term.addFactor(new Sin(this.factor, "1"));
+        term = Term.mergeTerm(term, this.factor.derive());
+
+        return term;
+    }
 }

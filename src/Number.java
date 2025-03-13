@@ -23,4 +23,10 @@ public class Number implements Factor {
     public String toString() {
         return num.toString();
     }
+
+    public Term derive() {
+        Term term = new Term("+");
+        term.addFactor(new Number("0"));
+        return term;
+    }
 }

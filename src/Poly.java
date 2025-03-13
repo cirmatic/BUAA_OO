@@ -29,8 +29,26 @@ public class Poly {
         return true;
     }
 
-    public boolean singleUnit() {
-        return units.size() == 1;
+    public boolean singleFactor() {
+        Unit unit = this.units.get(0);
+        BigInteger coe = unit.getCoe();
+        BigInteger exp = unit.getExp();
+        HashMap<Poly, BigInteger> sin = unit.getSin();
+        HashMap<Poly, BigInteger> cos = unit.getCos();
+        if (units.size() != 1) {
+            return false;
+        }
+        else if (coe.equals(new BigInteger("0"))) {
+            return true;
+        }
+        else if (coe.equals(new BigInteger("1")) &&
+            ((exp.equals(new BigInteger("0")) && sin.size() + cos.size() <= 1)
+            || (exp.signum() > 0 && sin.size() + cos.size() == 0))) {
+            return true;
+        }
+        else {
+            return exp.intValue() + sin.size() + cos.size() == 0;
+        }
     }
 
     @Override
@@ -230,7 +248,7 @@ public class Poly {
             }
             isFirst = false;
             sb.append("sin(");
-            if (it.singleUnit()) {
+            if (it.singleFactor()) {
                 sb.append(it.polyToString()).append(")");
             }
             else {
@@ -256,7 +274,7 @@ public class Poly {
             }
             isFirst = false;
             sb.append("cos(");
-            if (it.singleUnit()) {
+            if (it.singleFactor()) {
                 sb.append(it.polyToString()).append(")");
             }
             else {

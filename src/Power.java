@@ -29,4 +29,16 @@ public class Power implements Factor {
     public String toString() {
         return var.getContent() + "^" + exp;
     }
+
+    public Term derive() {
+        Term term = new Term("+");
+        if (this.exp == 0) {
+            term.addFactor(new Number("0"));
+        }
+        else {
+            term.addFactor(new Number(String.valueOf(this.exp)));
+            term.addFactor(new Power(new Token(Token.Type.VAR, "x"), String.valueOf(this.exp - 1)));
+        }
+        return term;
+    }
 }

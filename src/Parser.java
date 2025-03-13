@@ -62,11 +62,23 @@ public class Parser {
             return parseCos();
         }
         else if (lexer.getCurToken().getType() == Token.Type.FUNC) {
-            return parseFunc();
+            return parseFunc(lexer.getCurToken().getContent());
+        }
+        else if (lexer.getCurToken().getType() == Token.Type.DX) {
+            return parseDerivation();
         }
         else {
             return parseSubExpr();
         }
+    }
+
+    public Derivation parseDerivation() {
+        lexer.nextToken();
+        lexer.nextToken();
+
+        Expr expr = parseExpr();
+        lexer.nextToken(); // next
+        return new Derivation(expr);
     }
 
     public Sin parseSin() {
@@ -97,7 +109,16 @@ public class Parser {
         return new Cos(factor, exp);
     }
 
-    public Function parseFunc() {
+    public Function parseFunc(String funcName) {
+        if (funcName.equals("f")) {
+            return parseRecurFunc(funcName);
+        }
+        else {
+            return parseNormalFunc(funcName);
+        }
+    }
+
+    public Function parseRecurFunc(String funcName) {
         final ArrayList<Factor> factors = new ArrayList<>();
         final Number depth;
 
@@ -118,7 +139,25 @@ public class Parser {
 
         lexer.nextToken(); // next one
 
-        return new Function(depth, factors);
+        return new Function(depth, funcName, factors);
+    }
+
+    public Function parseNormalFunc(String funcName) {
+        ArrayList<Factor> factors = new ArrayList<>();
+
+        lexer.nextToken(); // (
+        lexer.nextToken(); // factor
+
+        factors.add(parseFactor()); // , or )
+
+        if (lexer.getCurToken().getType() == Token.Type.CM) {
+            lexer.nextToken();
+            factors.add(parseFactor());
+        } // )
+
+        lexer.nextToken(); // next
+
+        return new Function(funcName, factors);
     }
 
     public Number parseNumber() {

@@ -4,7 +4,8 @@ public class Token {
         ADD, SUB, MUL, EXP,
         LP, RP, LB, RB, CM,
         FUNC,
-        SIN, COS
+        SIN, COS,
+        DX
     }
 
     private final Type type;
