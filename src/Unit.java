@@ -1,6 +1,9 @@
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Iterator;
 
 public class Unit {
     private final BigInteger coe;
@@ -103,6 +106,54 @@ public class Unit {
             else {
                 newCos.put(poly, this.cos.get(poly));
             }
+        }
+        return doubleAngle(coe, exp, newSin, newCos);
+    }
+
+    public Unit doubleAngle(BigInteger oriCoe, int exp, HashMap<Poly, BigInteger> newSin,
+        HashMap<Poly, BigInteger> newCos) {
+        BigInteger coe = oriCoe;
+        int flag = 1; // 标识是否更新了内容
+        while (!coe.testBit(0) && flag == 1) {
+            flag = 0;
+            Map.Entry<Poly, BigInteger> entry1;
+            Map.Entry<Poly, BigInteger> entry2;
+            ArrayList<Poly> polyToAdd = new ArrayList<>();
+            Iterator<Map.Entry<Poly, BigInteger>> iterator1 = newSin.entrySet().iterator();
+            while (iterator1.hasNext() && !coe.testBit(0)) {
+                entry1 = iterator1.next();
+                if (entry1.getValue().equals(new BigInteger("1"))) {
+                    Iterator<Map.Entry<Poly, BigInteger>> iterator2 = newCos.entrySet().iterator();
+                    while (iterator2.hasNext() && !coe.testBit(0)) {
+                        entry2 = iterator2.next();
+                        if (entry2.getValue().equals(new BigInteger("1"))
+                            && (entry1.getKey().equals(entry2.getKey())
+                            || entry1.getKey().equals(entry2.getKey().negate()))) {
+                            ArrayList<Unit> origUnits = entry1.getKey().getUnit();
+                            Poly newPoly = new Poly();
+                            for (Unit unit : origUnits) {
+                                Unit newUnit = new Unit(unit.getCoe().multiply(new BigInteger("2"))
+                                    , unit.getExp().intValue(), unit.getSin(), unit.getCos());
+                                newPoly.addUnit(newUnit);
+                            }
+                            polyToAdd.add(newPoly);
+                            coe = coe.divide(new BigInteger("2"));
+                            iterator2.remove();
+                            iterator1.remove();
+                            flag = 1;
+                            break;
+                        }
+                    }
+                }
+            }
+            for (Poly newPoly : polyToAdd) {
+                if (newSin.containsKey(newPoly)) {
+                    newSin.put(newPoly, newSin.get(newPoly).add(new BigInteger("1")));
+                } else {
+                    newSin.put(newPoly, new BigInteger("1"));
+                }
+            }
+            polyToAdd.clear();
         }
         return new Unit(coe, exp, newSin, newCos);
     }

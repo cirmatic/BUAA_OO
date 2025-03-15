@@ -70,7 +70,7 @@ public class Term {
             term = factors.get(i).derive();
             for (j = 0; j < len; j++) {
                 if (i != j) {
-                    term.addFactor(factors.get(j));
+                    term.addFactor(factors. get(j));
                 }
             }
             expr.addTerm(term);

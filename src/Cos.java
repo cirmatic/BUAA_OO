@@ -45,7 +45,7 @@ public class Cos implements Factor {
     }
 
     public Term derive() {
-        Term term = new Term("-1"); // cos 求导一定有负号
+        Term term = new Term("-"); // cos 求导一定有负号
         if (this.exp == 0) {
             term.addFactor(new Number("0"));
             return term;
