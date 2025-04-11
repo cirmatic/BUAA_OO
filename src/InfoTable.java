@@ -10,6 +10,7 @@ public class InfoTable {
     private final HashMap<Integer, TreeSet<PersonReqEntry>> reqMap = new HashMap<>(); // from层 : 请求
     private final ArrayList<ScheReqEntry> scheList = new ArrayList<>();
     private final ArrayList<UpdateReqEntry> updateList = new ArrayList<>();
+    private final ArrayList<RemiseReqEntry> remiseList = new ArrayList<>();
     private final TreeSet<PersonReqEntry> passengers = new TreeSet<>(); // to层 : 请求
     private final ReqList reqList;
     private final int id;
@@ -19,9 +20,8 @@ public class InfoTable {
     private boolean isSche = false;
     private boolean isUpdate = false;
     private final ArrayList<PersonReqEntry> buffer = new ArrayList<>();
-    private CopyOnWriteArrayList<Boolean> comQueue = new CopyOnWriteArrayList<>();
     private CyclicBarrier barrier;
-    private InfoTable otherInfoTable;
+    private int otherId;
     private int sharedFloor = Integer.MAX_VALUE - 2;
     private Semaphore semaphore;
     private final Object lock = new Object();
@@ -56,15 +56,21 @@ public class InfoTable {
     }
 
     public void addUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier,
-        Semaphore semaphore, InfoTable otherInfoTable, CopyOnWriteArrayList<Boolean> comQueue) {
+        Semaphore semaphore, int otherId) {
         synchronized (lock) {
             updateList.add(updateReqEntry);
-            this.otherInfoTable = otherInfoTable;
-            this.comQueue = comQueue;
+            this.otherId = otherId;
             this.semaphore = semaphore;
             synchronized (lockBarrier) {
                 this.barrier = barrier;
             }
+            lock.notifyAll();
+        }
+    }
+
+    public void addRemise(RemiseReqEntry remiseReqEntry) {
+        synchronized (lock) {
+            remiseList.add(remiseReqEntry);
             lock.notifyAll();
         }
     }
@@ -201,7 +207,10 @@ public class InfoTable {
     }
 
     public long remise() {
-        return this.move();
+        synchronized (lock) {
+            remiseList.remove(0);
+            return this.move();
+        }
     }
     
     public void reverse() {
@@ -235,8 +244,12 @@ public class InfoTable {
     public boolean isEmpty() {
         synchronized (lock) {
             return reqMap.isEmpty() && scheList.isEmpty()
-                && buffer.isEmpty() && updateList.isEmpty() && comQueue.isEmpty();
+                && buffer.isEmpty() && updateList.isEmpty() && remiseList.isEmpty();
         }
+    }
+
+    public int getId() {
+        return id;
     }
 
     public String getCurFloor() {
@@ -428,13 +441,15 @@ public class InfoTable {
         UpdateReqEntry updateReqEntry;
         synchronized (lock) {
             isUpdate = true;
-            TimableOutput.println(String.format("OPEN-%s-%d", floorToString(curFloor), id));
-            lastTime = System.nanoTime();
             updateReqEntry = updateList.remove(0);
             this.relieveBuffer();
-            this.alloff();
+            if (!passengers.isEmpty()) {
+                TimableOutput.println(String.format("OPEN-%s-%d", floorToString(curFloor), id));
+                lastTime = System.nanoTime();
+                this.alloff();
+            }
         }
-        sleepAndClose(lastTime);
+        if (lastTime != 0) { sleepAndClose(lastTime); }
         synchronized (lockBarrier) {
             try {
                 barrier.await();
@@ -452,7 +467,6 @@ public class InfoTable {
                 this.curFloor = updateReqEntry.getTransferFloor() - 1;
             }
         }
-        Counter.solvedUpdate();
         return lastTime;
     }
 
@@ -469,24 +483,23 @@ public class InfoTable {
     }
 
     public void reqSharedFloor() {
-        if (semaphore.tryAcquire()) { System.out.println(this.id + ": get semaphore directly"); return; }
+        if (semaphore.tryAcquire()) { // System.out.println(this.id + ": get semaphore directly");
+            return; }
         else {
-            comQueue.clear();
-            comQueue.add(true);
-            otherInfoTable.notifyElevator();
-            System.out.println(this.id + ": notify another elevator");
+            reqList.pushRemise(new RemiseReqEntry(otherId));
+//            System.out.println(this.id + ": notify another elevator");
             try {
                 semaphore.acquire();
             } catch (InterruptedException e) {
                 throw new RuntimeException(e);
             }
-            System.out.println(this.id + ": get semaphore by notify");
+//            System.out.println(this.id + ": get semaphore by notify");
         }
     }
 
     public boolean hasRemise() {
         synchronized (lock) {
-            return comQueue.remove(true);
+            return !remiseList.isEmpty();
         }
     }
 

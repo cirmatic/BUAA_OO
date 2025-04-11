@@ -1,5 +1,4 @@
 import java.util.HashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Semaphore;
 
@@ -49,18 +48,27 @@ public class Well {
     }
 
     public void dispatchUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier, Semaphore semaphore,
-                               InfoTable infoTableA, InfoTable infoTableB, CopyOnWriteArrayList<Boolean> comQueue) {
+                               InfoTable infoTableA, InfoTable infoTableB) {
         if (id == updateReqEntry.getA()) {
-            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableB, comQueue);
+            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableB.getId());
         }
         else if (id == updateReqEntry.getB()) {
             this.updated = true;
             this.transferFloor = updateReqEntry.getTransferFloor();
             this.infoTables.put("A", infoTableA);
-            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableA, comQueue);
+            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableA.getId());
         }
         else {
             System.out.println("well in neither A nor B");
+        }
+    }
+
+    public void dispatchRemise(RemiseReqEntry remiseReqEntry) {
+        for (InfoTable infoTable : infoTables.values()) {
+            if (remiseReqEntry.getId() == infoTable.getId()) {
+                infoTable.addRemise(remiseReqEntry);
+                return;
+            }
         }
     }
 
@@ -74,5 +82,14 @@ public class Well {
 
     public boolean isSche() {
         return infoTables.get("B").isSche();
+    }
+
+    public boolean isElevatorExist(int elevatorId) {
+        for (InfoTable infoTable : infoTables.values()) {
+            if (elevatorId == infoTable.getId()) {
+                return true;
+            }
+        }
+        return false;
     }
 }

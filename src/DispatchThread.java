@@ -2,7 +2,6 @@ import com.oocourse.elevator3.TimableOutput;
 
 import java.util.HashMap;
 import java.util.Random;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -31,6 +30,9 @@ public class DispatchThread extends Thread {
                 }
                 break;
             }
+            else if (!reqList.isRemiseEmpty()) {
+                dispatchRemise();
+            }
             else if (!reqList.isUpdateEmpty()) {
                 dispatchUpdate();
             }
@@ -44,6 +46,7 @@ public class DispatchThread extends Thread {
                 reqList.waitRequest();
             }
         }
+//        System.out.println("dispatch thread exit");
     }
 
     private void dispatchPerson() {
@@ -74,20 +77,30 @@ public class DispatchThread extends Thread {
                 } catch (InterruptedException e) {
                     throw new RuntimeException(e);
                 }
+                Counter.solvedUpdate();
                 TimableOutput.println(String.format("UPDATE-END-%d-%d", updateReqEntry.getA(), updateReqEntry.getB()));
             }
         });
         InfoTable infoTableA = infoTables.get(updateReqEntry.getA());
         InfoTable infoTableB = infoTables.get(updateReqEntry.getB());
-        CopyOnWriteArrayList<Boolean> comQueue = new CopyOnWriteArrayList<>();
         Semaphore semaphore = new Semaphore(1);
 
         // AB电梯获取update请求
-        wells.get(updateReqEntry.getA()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB, comQueue);
-        wells.get(updateReqEntry.getB()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB, comQueue);
+        wells.get(updateReqEntry.getA()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB);
+        wells.get(updateReqEntry.getB()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB);
 
         // 移除A电梯井
         wells.remove(updateReqEntry.getA());
+    }
+
+    public void dispatchRemise() {
+        RemiseReqEntry remiseReqEntry = reqList.popRemise();
+        for (Well well : wells.values()) {
+            if (well.isElevatorExist(remiseReqEntry.getId())) {
+                well.dispatchRemise(remiseReqEntry);
+                return;
+            }
+        }
     }
 
     private void randomStrategy(PersonReqEntry personReqEntry) {

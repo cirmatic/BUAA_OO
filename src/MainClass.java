@@ -1,6 +1,5 @@
 import com.oocourse.elevator3.TimableOutput;
 import java.util.HashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 public class MainClass {
     public static void main(String[] args) {
@@ -14,11 +13,10 @@ public class MainClass {
         HashMap<Integer, InfoTable> infoTables = new HashMap<>();
 
         for (i  = 1; i <= 6; i++) {
-            CopyOnWriteArrayList<Long> comQueue = new CopyOnWriteArrayList<>();
             InfoTable infoTable = new InfoTable(i, reqList);
             infoTables.put(i, infoTable);
             ElevatorThread elevatorThread =
-                new ElevatorThread(infoTable, new Strategy(), i, comQueue);
+                new ElevatorThread(infoTable, new Strategy(), i);
             elevatorThread.start();
         }
 

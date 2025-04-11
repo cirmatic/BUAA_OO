@@ -5,6 +5,7 @@ public class ReqList {
     private final TreeSet<PersonReqEntry> personList = new TreeSet<>();
     private final ArrayList<ScheReqEntry> scheList = new ArrayList<>();
     private final ArrayList<UpdateReqEntry> updateList = new ArrayList<>();
+    private final ArrayList<RemiseReqEntry> remiseList = new ArrayList<>();
 
     public ReqList() {}
 
@@ -49,6 +50,19 @@ public class ReqList {
         return this.updateList.isEmpty();
     }
 
+    public synchronized void pushRemise(RemiseReqEntry remiseReqEntry) {
+        this.remiseList.add(remiseReqEntry);
+        this.notifyAll();
+    }
+
+    public synchronized RemiseReqEntry popRemise() {
+        return this.remiseList.remove(0);
+    }
+
+    public synchronized boolean isRemiseEmpty() {
+        return this.remiseList.isEmpty();
+    }
+
     public synchronized void waitRequest() {
         if (this.isEmpty()) {
             try {
@@ -60,7 +74,8 @@ public class ReqList {
     }
 
     private synchronized boolean isEmpty() {
-        return this.personList.isEmpty() && this.scheList.isEmpty() && this.updateList.isEmpty();
+        return this.personList.isEmpty() && this.scheList.isEmpty()
+            && this.updateList.isEmpty() && this.remiseList.isEmpty();
     }
 
     public synchronized void notifyDispatch() {

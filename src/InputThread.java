@@ -62,6 +62,7 @@ public class InputThread extends Thread {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+//        System.out.println("input thread exit");
     }
 
     private void addReqEntry(ReqEntry reqEntry) {
