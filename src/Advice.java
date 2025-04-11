@@ -1,0 +1,3 @@
+public enum Advice {
+    MOVE, REVERSE, OPEN, WAIT, END, SCHE, RECEIVE, UPDATE, REMISE
+}
