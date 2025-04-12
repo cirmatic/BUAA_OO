@@ -50,17 +50,17 @@ public class Well {
     }
 
     public void dispatchUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier,
-        Semaphore semaphore, InfoTable infoTableA, InfoTable infoTableB, Object lockShared) {
+        Semaphore semaphore, InfoTable infoTableA, InfoTable infoTableB) {
         if (id == updateReqEntry.getA()) {
             infoTables.get("B").addUpdate(updateReqEntry, barrier,
-                semaphore, infoTableB.getId(), lockShared);
+                semaphore, infoTableB.getId());
         }
         else if (id == updateReqEntry.getB()) {
             this.updated = true;
             this.transferFloor = updateReqEntry.getTransferFloor();
             this.infoTables.put("A", infoTableA);
             infoTables.get("B").addUpdate(updateReqEntry, barrier,
-                semaphore, infoTableA.getId(), lockShared);
+                semaphore, infoTableA.getId());
         }
         else {
             System.out.println("well in neither A nor B");

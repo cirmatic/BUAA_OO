@@ -30,7 +30,6 @@ public class InfoTable {
     private final Object lock = new Object();
     private final Object lockQuantum = new Object();
     private final Object lockBarrier = new Object();
-    private Object lockShared = new Object();
 
     public InfoTable(int id, ReqList reqList) {
         this.id = id;
@@ -59,12 +58,11 @@ public class InfoTable {
     }
 
     public void addUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier,
-        Semaphore semaphore, int otherId, Object lockShared) {
+        Semaphore semaphore, int otherId) {
         synchronized (lock) {
             updateList.add(updateReqEntry);
             this.otherId = otherId;
             this.semaphore = semaphore;
-            this.lockShared = lockShared;
             synchronized (lockBarrier) { this.barrier = barrier; }
             lock.notifyAll();
         }
@@ -204,10 +202,8 @@ public class InfoTable {
             if (curFloor == sharedFloor) { this.reverse(); }
             TimableOutput.println(String.format("ARRIVE-%s-%d", floorToString(curFloor), id));
             if (release) {
-                synchronized (lockShared) {
-                    semaphore.release();
-                    remiseList.clear();
-                }
+                semaphore.release();
+                remiseList.clear();
             }
             return System.nanoTime();
         }
@@ -478,17 +474,18 @@ public class InfoTable {
     }
 
     public void reqSharedFloor() {
-        synchronized (lockShared) {
-            if (!semaphore.tryAcquire()) { reqList.pushRemise(new RemiseReqEntry(otherId)); }
-            else { return; }
-        }
+        if (!semaphore.tryAcquire()) { reqList.pushRemise(new RemiseReqEntry(otherId)); }
+        else { return; }
         try { semaphore.acquire(); }
         catch (InterruptedException e) { throw new RuntimeException(e); }
     }
 
     public boolean hasRemise() {
         synchronized (lock) {
-            return !remiseList.isEmpty();
+            if (curFloor != sharedFloor) {
+                remiseList.clear();
+                return false;
+            } else { return !remiseList.isEmpty(); }
         }
     }
 

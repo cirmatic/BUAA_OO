@@ -83,13 +83,12 @@ public class DispatchThread extends Thread {
         InfoTable infoTableA = infoTables.get(updateReqEntry.getA());
         InfoTable infoTableB = infoTables.get(updateReqEntry.getB());
         Semaphore semaphore = new Semaphore(1);
-        Object lockShared = new Object();
 
         // AB电梯获取update请求
         wells.get(updateReqEntry.getA()).dispatchUpdate(updateReqEntry,
-            barrier, semaphore, infoTableA, infoTableB, lockShared);
+            barrier, semaphore, infoTableA, infoTableB);
         wells.get(updateReqEntry.getB()).dispatchUpdate(updateReqEntry,
-            barrier, semaphore, infoTableA, infoTableB, lockShared);
+            barrier, semaphore, infoTableA, infoTableB);
 
         // 移除A电梯井
         wells.remove(updateReqEntry.getA());
