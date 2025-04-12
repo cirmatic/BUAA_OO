@@ -35,7 +35,6 @@ public class ElevatorThread extends Thread {
             } else if (advice == Advice.WAIT) {
                 infoTable.waitRequest();
             }  else if (advice == Advice.END) {
-//                System.out.println("elevator" + id + ": end");
                 break;
             }
         }
@@ -51,11 +50,10 @@ public class ElevatorThread extends Thread {
         if (advice == Advice.OPEN) {
             open();
         } else {
-            if ((infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() - 1)
-                    || (!infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() + 1)) {
-//                System.out.println(this.id + ": Moving " + " to " + "sharedFloor" + infoTable.getSharedFloor());
+            if ((infoTable.getDirection() && infoTable.getNumFloor() ==
+                infoTable.getSharedFloor() - 1) || (!infoTable.getDirection() &&
+                infoTable.getNumFloor() == infoTable.getSharedFloor() + 1)) {
                 infoTable.reqSharedFloor();
-//                System.out.println("elevator" + this.id + " get semaphore");
             }
             lastTime = infoTable.move();
         }

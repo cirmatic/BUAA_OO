@@ -1,6 +1,8 @@
-import com.oocourse.elevator3.*;
-
-import java.awt.event.WindowStateListener;
+import com.oocourse.elevator3.ElevatorInput;
+import com.oocourse.elevator3.Request;
+import com.oocourse.elevator3.PersonRequest;
+import com.oocourse.elevator3.UpdateRequest;
+import com.oocourse.elevator3.ScheRequest;
 import java.io.IOException;
 
 public class InputThread extends Thread {
@@ -50,7 +52,8 @@ public class InputThread extends Thread {
 
                     UpdateRequest updateRequest = (UpdateRequest) request;
                     int transferFloor = floorToNumber(updateRequest.getTransferFloor());
-                    UpdateReqEntry updateReqEntry = new UpdateReqEntry(updateRequest.getElevatorAId(),
+                    UpdateReqEntry updateReqEntry = new UpdateReqEntry(
+                        updateRequest.getElevatorAId(),
                         updateRequest.getElevatorBId(), transferFloor);
 
                     addReqEntry(updateReqEntry);
@@ -62,7 +65,6 @@ public class InputThread extends Thread {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-//        System.out.println("input thread exit");
     }
 
     private void addReqEntry(ReqEntry reqEntry) {

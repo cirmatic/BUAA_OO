@@ -1,5 +1,4 @@
 import com.oocourse.elevator3.TimableOutput;
-
 import java.util.HashMap;
 import java.util.Random;
 import java.util.concurrent.CyclicBarrier;
@@ -46,7 +45,6 @@ public class DispatchThread extends Thread {
                 reqList.waitRequest();
             }
         }
-//        System.out.println("dispatch thread exit");
     }
 
     private void dispatchPerson() {
@@ -62,12 +60,12 @@ public class DispatchThread extends Thread {
     }
 
     public void dispatchUpdate() {
-        // 获取update参变量
         UpdateReqEntry updateReqEntry = reqList.popUpdate();
         CyclicBarrier barrier = new CyclicBarrier(2, new Runnable() {
             @Override
             public void run() {
-                TimableOutput.println(String.format("UPDATE-BEGIN-%d-%d", updateReqEntry.getA(), updateReqEntry.getB()));
+                TimableOutput.println(String.format("UPDATE-BEGIN-%d-%d",
+                    updateReqEntry.getA(), updateReqEntry.getB()));
                 long lastTime = System.nanoTime();
                 infoTables.get(updateReqEntry.getA()).receiveCancel();
                 infoTables.get(updateReqEntry.getB()).receiveCancel();
@@ -78,16 +76,20 @@ public class DispatchThread extends Thread {
                     throw new RuntimeException(e);
                 }
                 Counter.solvedUpdate();
-                TimableOutput.println(String.format("UPDATE-END-%d-%d", updateReqEntry.getA(), updateReqEntry.getB()));
+                TimableOutput.println(String.format("UPDATE-END-%d-%d",
+                    updateReqEntry.getA(), updateReqEntry.getB()));
             }
         });
         InfoTable infoTableA = infoTables.get(updateReqEntry.getA());
         InfoTable infoTableB = infoTables.get(updateReqEntry.getB());
         Semaphore semaphore = new Semaphore(1);
+        Object lockShared = new Object();
 
         // AB电梯获取update请求
-        wells.get(updateReqEntry.getA()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB);
-        wells.get(updateReqEntry.getB()).dispatchUpdate(updateReqEntry, barrier, semaphore, infoTableA, infoTableB);
+        wells.get(updateReqEntry.getA()).dispatchUpdate(updateReqEntry,
+            barrier, semaphore, infoTableA, infoTableB, lockShared);
+        wells.get(updateReqEntry.getB()).dispatchUpdate(updateReqEntry,
+            barrier, semaphore, infoTableA, infoTableB, lockShared);
 
         // 移除A电梯井
         wells.remove(updateReqEntry.getA());
@@ -113,7 +115,7 @@ public class DispatchThread extends Thread {
 
         for (Well well : wells.values()) {
             if (well.isUpdated() && ((personReqEntry.getFromFloor() - well.getTransferFloor())
-                    * (personReqEntry.getToFloor() - well.getTransferFloor())) >= 0) {
+                * (personReqEntry.getToFloor() - well.getTransferFloor())) >= 0) {
                 well.dispatchPerson(personReqEntry);
                 return;
             }

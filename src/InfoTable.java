@@ -4,14 +4,10 @@ import java.util.Iterator;
 import java.util.TreeSet;
 import java.util.ArrayList;
 import java.util.concurrent.BrokenBarrierException;
-
 import java.util.concurrent.CyclicBarrier;
-
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
-
 import static java.lang.Math.abs;
-import static java.lang.Math.floor;
 
 public class InfoTable {
     private final HashMap<Integer, TreeSet<PersonReqEntry>> reqMap = new HashMap<>(); // from层 : 请求
@@ -34,6 +30,7 @@ public class InfoTable {
     private final Object lock = new Object();
     private final Object lockQuantum = new Object();
     private final Object lockBarrier = new Object();
+    private Object lockShared = new Object();
 
     public InfoTable(int id, ReqList reqList) {
         this.id = id;
@@ -47,8 +44,7 @@ public class InfoTable {
                     reqMap.get(personReqEntry.getFromFloor()).add(personReqEntry); } else {
                     TreeSet<PersonReqEntry> reqSet = new TreeSet<>();
                     reqSet.add(personReqEntry);
-                    reqMap.put(personReqEntry.getFromFloor(), reqSet);
-                }
+                    reqMap.put(personReqEntry.getFromFloor(), reqSet); }
                 if (canGetOn()) { lockQuantum.notifyAll(); }
                 lock.notifyAll();
             }
@@ -63,14 +59,13 @@ public class InfoTable {
     }
 
     public void addUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier,
-        Semaphore semaphore, int otherId) {
+        Semaphore semaphore, int otherId, Object lockShared) {
         synchronized (lock) {
             updateList.add(updateReqEntry);
             this.otherId = otherId;
             this.semaphore = semaphore;
-            synchronized (lockBarrier) {
-                this.barrier = barrier;
-            }
+            this.lockShared = lockShared;
+            synchronized (lockBarrier) { this.barrier = barrier; }
             lock.notifyAll();
         }
     }
@@ -146,8 +141,8 @@ public class InfoTable {
                     } else {
                         TimableOutput.println(String.format("OUT-F-%d-%s-%d",
                             personReqEntry.getPersonId(), floor, id));
-                        personReqEntry.setFromFloor(curFloor); /////////////////////
-                        reqList.pushPerson(personReqEntry); /////////////////////
+                        personReqEntry.setFromFloor(curFloor);
+                        reqList.pushPerson(personReqEntry);
                     }
                 }
             }
@@ -209,9 +204,10 @@ public class InfoTable {
             if (curFloor == sharedFloor) { this.reverse(); }
             TimableOutput.println(String.format("ARRIVE-%s-%d", floorToString(curFloor), id));
             if (release) {
-//                    System.out.println("elevator" + this.id + ": release semaphore on floor " + floorToString(this.curFloor));
-                semaphore.release();
-                remiseList.clear();
+                synchronized (lockShared) {
+                    semaphore.release();
+                    remiseList.clear();
+                }
             }
             return System.nanoTime();
         }
@@ -219,16 +215,13 @@ public class InfoTable {
 
     public long remise() {
         synchronized (lock) {
-//                System.out.println("elevator" + this.id + " remise from floor " + floorToString(this.curFloor));
             remiseList.clear();
             return this.move();
         }
     }
     
     public void reverse() {
-        synchronized (lock) {
-            direction = !direction;
-        }
+        synchronized (lock) { direction = !direction; }
     }
 
     public void waitRequest() {
@@ -294,15 +287,11 @@ public class InfoTable {
     }
 
     public boolean hasSche() {
-        synchronized (lock) {
-            return !scheList.isEmpty();
-        }
+        synchronized (lock) { return !scheList.isEmpty(); }
     }
 
     public void scheEnd() {
-        synchronized (lock) {
-            isSche = false;
-        }
+        synchronized (lock) { isSche = false; }
         Counter.solvedUpdate();
     }
 
@@ -442,12 +431,6 @@ public class InfoTable {
         return !updateList.isEmpty();
     }
 
-//    public boolean isUpdate() {
-//        synchronized (lock) {
-//            return isUpdate;
-//        }
-//    }
-
     public long update() {
         long lastTime = 0;
         UpdateReqEntry updateReqEntry;
@@ -475,10 +458,8 @@ public class InfoTable {
             this.sharedFloor = updateReqEntry.getTransferFloor();
             if (this.id == updateReqEntry.getA()) {
                 this.curFloor = updateReqEntry.getTransferFloor() + 1;
-//                System.out.println("elevator" + this.id + ": update to floor" + floorToString(this.curFloor));
             } else {
                 this.curFloor = updateReqEntry.getTransferFloor() - 1;
-//                System.out.println("elevator" + this.id + ": update to floor" + floorToString(this.curFloor));
             }
         }
         return lastTime;
@@ -497,20 +478,12 @@ public class InfoTable {
     }
 
     public void reqSharedFloor() {
-        if (semaphore.tryAcquire()) {
-            return;
-//                System.out.println("elevator" + this.id + ": get semaphore directly on floor " + floorToString(curFloor));
+        synchronized (lockShared) {
+            if (!semaphore.tryAcquire()) { reqList.pushRemise(new RemiseReqEntry(otherId)); }
+            else { return; }
         }
-        else {
-                reqList.pushRemise(new RemiseReqEntry(otherId));
-//                System.out.println("elevator" + this.id + ": notify another elevator on floor " + floorToString(curFloor));
-                try {
-                    semaphore.acquire();
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                }
-//                    System.out.println("elevator" + this.id + ": get semaphore by notify on floor " + floorToString(curFloor));
-        }
+        try { semaphore.acquire(); }
+        catch (InterruptedException e) { throw new RuntimeException(e); }
     }
 
     public boolean hasRemise() {

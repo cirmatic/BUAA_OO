@@ -2,7 +2,7 @@ public class Strategy {
     public Strategy() {}
 
     public Advice getAdvice(InfoTable infoTable) {
-       if (infoTable.hasUpdate()) {
+        if (infoTable.hasUpdate()) {
             return Advice.UPDATE;
         }
         else if (infoTable.hasSche()) {
@@ -15,7 +15,7 @@ public class Strategy {
             return Advice.OPEN;
         }
         else if (infoTable.hasRemise()) {
-           return Advice.REMISE;
+            return Advice.REMISE;
         }
         else if (infoTable.getCurNumber() > 0) {
             return Advice.MOVE;

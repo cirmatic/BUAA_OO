@@ -1,20 +1,20 @@
-public class UpdateReqEntry extends ReqEntry{
-    private final int A;
-    private final int B;
+public class UpdateReqEntry extends ReqEntry {
+    private final int idA;
+    private final int idB;
     private final int transferFloor;
 
-    public UpdateReqEntry(int A, int B, int transferFloor) {
-        this.A = A;
-        this.B = B;
+    public UpdateReqEntry(int idA, int idB, int transferFloor) {
+        this.idA = idA;
+        this.idB = idB;
         this.transferFloor = transferFloor;
     }
 
     public int getA() {
-        return A;
+        return idA;
     }
 
     public int getB() {
-        return B;
+        return idB;
     }
 
     public int getTransferFloor() {

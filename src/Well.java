@@ -8,7 +8,7 @@ public class Well {
     private boolean updated;
     private final int id;
 
-    public Well (InfoTable infoTable, int id) {
+    public Well(InfoTable infoTable, int id) {
         this.infoTables.put("B", infoTable);
         this.id = id;
         this.transferFloor = Integer.MAX_VALUE;
@@ -20,11 +20,13 @@ public class Well {
             personReqEntry.setNextFloor(personReqEntry.getToFloor());
             infoTables.get("B").tryDispatchPerson(personReqEntry);
         }
-        else if (personReqEntry.getFromFloor() <= transferFloor && personReqEntry.getToFloor() <= transferFloor){
+        else if (personReqEntry.getFromFloor() <= transferFloor
+            && personReqEntry.getToFloor() <= transferFloor) {
             personReqEntry.setNextFloor(personReqEntry.getToFloor());
             infoTables.get("B").tryDispatchPerson(personReqEntry);
         }
-        else if (personReqEntry.getFromFloor() >= transferFloor && personReqEntry.getToFloor() >= transferFloor) {
+        else if (personReqEntry.getFromFloor() >= transferFloor
+            && personReqEntry.getToFloor() >= transferFloor) {
             personReqEntry.setNextFloor(personReqEntry.getToFloor());
             infoTables.get("A").tryDispatchPerson(personReqEntry);
         }
@@ -47,16 +49,18 @@ public class Well {
         }
     }
 
-    public void dispatchUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier, Semaphore semaphore,
-                               InfoTable infoTableA, InfoTable infoTableB) {
+    public void dispatchUpdate(UpdateReqEntry updateReqEntry, CyclicBarrier barrier,
+        Semaphore semaphore, InfoTable infoTableA, InfoTable infoTableB, Object lockShared) {
         if (id == updateReqEntry.getA()) {
-            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableB.getId());
+            infoTables.get("B").addUpdate(updateReqEntry, barrier,
+                semaphore, infoTableB.getId(), lockShared);
         }
         else if (id == updateReqEntry.getB()) {
             this.updated = true;
             this.transferFloor = updateReqEntry.getTransferFloor();
             this.infoTables.put("A", infoTableA);
-            infoTables.get("B").addUpdate(updateReqEntry, barrier, semaphore, infoTableA.getId());
+            infoTables.get("B").addUpdate(updateReqEntry, barrier,
+                semaphore, infoTableA.getId(), lockShared);
         }
         else {
             System.out.println("well in neither A nor B");
