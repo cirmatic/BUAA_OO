@@ -9,7 +9,6 @@ public class DispatchThread extends Thread {
     private final ReqList reqList;
     private final HashMap<Integer, InfoTable> infoTables;
     private final HashMap<Integer, Well> wells = new HashMap<>();
-    private int count = 0;
     private final HashMap<Integer, Integer> signal = new HashMap<>();
 
     public DispatchThread(ReqList reqList, HashMap<Integer, InfoTable> infoTables) {
@@ -119,10 +118,9 @@ public class DispatchThread extends Thread {
                 return;
             }
         }
-
+        Random rand = new Random();
         while (true) {
-            pointedWell = (count % 6) + 1;
-            count++;
+            pointedWell = rand.nextInt(6) + 1;
             if (!wells.containsKey(pointedWell)) {
                 continue;
             }
