@@ -3,8 +3,15 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.TreeSet;
 import java.util.ArrayList;
-import java.util.concurrent.*;
+import java.util.concurrent.BrokenBarrierException;
+
+import java.util.concurrent.CyclicBarrier;
+
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+
 import static java.lang.Math.abs;
+import static java.lang.Math.floor;
 
 public class InfoTable {
     private final HashMap<Integer, TreeSet<PersonReqEntry>> reqMap = new HashMap<>(); // from层 : 请求
@@ -196,18 +203,23 @@ public class InfoTable {
 
     public long move() {
         synchronized (lock) {
-            final boolean release = curFloor == sharedFloor;
+            final boolean release = (curFloor == sharedFloor);
             if (direction) { curFloor++; }
             else { curFloor--; }
             if (curFloor == sharedFloor) { this.reverse(); }
             TimableOutput.println(String.format("ARRIVE-%s-%d", floorToString(curFloor), id));
-            if (release) { semaphore.release(); }
+            if (release) {
+//                    System.out.println("elevator" + this.id + ": release semaphore on floor " + floorToString(this.curFloor));
+                semaphore.release();
+                remiseList.clear();
+            }
             return System.nanoTime();
         }
     }
 
     public long remise() {
         synchronized (lock) {
+//                System.out.println("elevator" + this.id + " remise from floor " + floorToString(this.curFloor));
             remiseList.remove(0);
             return this.move();
         }
@@ -463,8 +475,10 @@ public class InfoTable {
             this.sharedFloor = updateReqEntry.getTransferFloor();
             if (this.id == updateReqEntry.getA()) {
                 this.curFloor = updateReqEntry.getTransferFloor() + 1;
+//                System.out.println("elevator" + this.id + ": update to floor" + floorToString(this.curFloor));
             } else {
                 this.curFloor = updateReqEntry.getTransferFloor() - 1;
+//                System.out.println("elevator" + this.id + ": update to floor" + floorToString(this.curFloor));
             }
         }
         return lastTime;
@@ -483,17 +497,19 @@ public class InfoTable {
     }
 
     public void reqSharedFloor() {
-        if (semaphore.tryAcquire()) { // System.out.println(this.id + ": get semaphore directly");
-            return; }
+        if (semaphore.tryAcquire()) {
+            return;
+//                System.out.println("elevator" + this.id + ": get semaphore directly on floor " + floorToString(curFloor));
+        }
         else {
-            reqList.pushRemise(new RemiseReqEntry(otherId));
-//            System.out.println(this.id + ": notify another elevator");
-            try {
-                semaphore.acquire();
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
-//            System.out.println(this.id + ": get semaphore by notify");
+                reqList.pushRemise(new RemiseReqEntry(otherId));
+//                System.out.println("elevator" + this.id + ": notify another elevator on floor " + floorToString(curFloor));
+                try {
+                    semaphore.acquire();
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+//                    System.out.println("elevator" + this.id + ": get semaphore by notify on floor " + floorToString(curFloor));
         }
     }
 

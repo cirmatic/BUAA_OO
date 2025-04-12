@@ -14,12 +14,12 @@ public class Strategy {
         else if (canOpen(infoTable)) {
             return Advice.OPEN;
         }
+        else if (infoTable.hasRemise()) {
+           return Advice.REMISE;
+        }
         else if (infoTable.getCurNumber() > 0) {
             return Advice.MOVE;
         }
-       else if (infoTable.hasRemise()) {
-           return Advice.REMISE;
-       }
         else {
             if (Counter.isEnd()) {
                 return Advice.END;
@@ -31,6 +31,8 @@ public class Strategy {
                 return Advice.SCHE;
             } else if (!infoTable.isBufferEmpty()) {
                 return Advice.RECEIVE;
+            } else if (infoTable.hasRemise()) {
+                return Advice.REMISE;
             } else if (infoTable.nextDirection() == infoTable.getDirection()) {
                 return Advice.MOVE;
             } else {

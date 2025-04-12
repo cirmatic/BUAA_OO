@@ -42,22 +42,22 @@ public class ElevatorThread extends Thread {
     }
 
     private void move() {
-        if ((infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() - 1)
-            || (!infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() + 1)) {
-//            System.out.println(this.id + ": Moving " + " to " + "sharedFloor" + infoTable.getSharedFloor());
-            infoTable.reqSharedFloor();
-        }
-        long currentTime = System.nanoTime();
-        long waitTime = speed - TimeUnit.NANOSECONDS.toMillis(currentTime - lastTime);
+        long waitTime = speed - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - lastTime);
         if (waitTime > 0) {
             infoTable.waitQuantum(waitTime);
         }
 
         Advice advice = strategy.getAdvice(infoTable);
-        if (advice == Advice.MOVE) {
-            lastTime = infoTable.move();
-        } else if (advice == Advice.OPEN) {
+        if (advice == Advice.OPEN) {
             open();
+        } else {
+            if ((infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() - 1)
+                    || (!infoTable.getDirection() && infoTable.getNumFloor() == infoTable.getSharedFloor() + 1)) {
+//                System.out.println(this.id + ": Moving " + " to " + "sharedFloor" + infoTable.getSharedFloor());
+                infoTable.reqSharedFloor();
+//                System.out.println("elevator" + this.id + " get semaphore");
+            }
+            lastTime = infoTable.move();
         }
     }
 
@@ -95,7 +95,6 @@ public class ElevatorThread extends Thread {
         long speed = (long) (scheReqEntry.getSpeed() * 1000);
         long sleepTime;
         while (infoTable.getNumFloor() != scheReqEntry.getToFloor()) {
-            infoTable.move();
             sleepTime = speed - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - lastTime);
             if (sleepTime > 0) {
                 try {
@@ -104,8 +103,7 @@ public class ElevatorThread extends Thread {
                     throw new RuntimeException(e);
                 }
             }
-            TimableOutput.println(String.format("ARRIVE-%s-%d", infoTable.getCurFloor(), id));
-            lastTime = System.nanoTime();
+            lastTime = infoTable.move();
         }
 
         // 到达目标楼层，下人，停1s
@@ -144,13 +142,14 @@ public class ElevatorThread extends Thread {
     private void remise() {
         long waitTime = speed - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - lastTime);
         if (waitTime > 0) {
-            try {
-                sleep(waitTime);
-            }
-            catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            }
+            infoTable.waitQuantum(waitTime);
         }
-       lastTime = infoTable.remise();
+        Advice advice = strategy.getAdvice(infoTable);
+        if (advice == Advice.OPEN) {
+            open();
+        }
+        else {
+            lastTime = infoTable.remise();
+        }
     }
 }
