@@ -220,7 +220,7 @@ public class InfoTable {
     public long remise() {
         synchronized (lock) {
 //                System.out.println("elevator" + this.id + " remise from floor " + floorToString(this.curFloor));
-            remiseList.remove(0);
+            remiseList.clear();
             return this.move();
         }
     }

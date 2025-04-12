@@ -5,6 +5,7 @@ out/
 **/src/TestMain.java
 hw7.iml
 **/.idea
+**/src/META-INF/MANIFEST.MF
 
 ### Eclipse ###
 .apt_generated
