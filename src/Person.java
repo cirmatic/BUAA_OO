@@ -6,7 +6,6 @@ import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.TreeMap;
@@ -19,13 +18,13 @@ public class Person implements PersonInterface {
     private final TreeMap<Integer, TreeSet<Integer>> acquaintance = new TreeMap<>();
     private final HashMap<Integer, Integer> value = new HashMap<>();
     private final HashMap<Integer, TagInterface> tags = new HashMap<>();
-    private final ArrayList<AbstractMap.SimpleEntry<Integer, Integer>> receivedArticles = new ArrayList<>(); // id, dirty
+    private final ArrayList<AbstractMap.SimpleEntry<Integer, Integer>> receivedArticles =
+        new ArrayList<>(); // id, dirty
     private final HashMap<Integer, HashSet<Integer>> articleIndex = new HashMap<>(); // id : indexes
     private final ArrayList<Integer> list = new ArrayList<>();
     private int money = 0;
     private int socialValue = 0;
     private final LinkedList<MessageInterface> messages = new LinkedList<>();
-
 
     public Person(int id, String name, int age) {
         this.id = id;
@@ -162,7 +161,8 @@ public class Person implements PersonInterface {
 
     /************************** hw10 **************************/
     public void addReceivedArticle(int articleId) {
-        AbstractMap.SimpleEntry<Integer, Integer> newEntry = new AbstractMap.SimpleEntry<>(articleId, 1);
+        AbstractMap.SimpleEntry<Integer, Integer> newEntry =
+            new AbstractMap.SimpleEntry<>(articleId, 1);
         receivedArticles.add(newEntry);
         int newIndex = receivedArticles.size() - 1;
         if (articleIndex.containsKey(articleId)) {
@@ -188,34 +188,19 @@ public class Person implements PersonInterface {
     public boolean strictEquals(PersonInterface person) { return true; }
 
     /************************** hw11 *************************/
-        /*@ public normal_behavior
-      @ assignable socialValue;
-      @ ensures socialValue == \old(socialValue) + num;
-      @*/
     public void addSocialValue(int num) {
         socialValue += num;
     }
 
-    //@ ensures \result == socialValue;
-    public /*@ pure @*/ int getSocialValue() {
+    public int getSocialValue() {
         return socialValue;
     }
 
-    /*@ ensures (\result.size() == messages.length) &&
-      @           (\forall int i; 0 <= i && i < messages.length;
-      @             messages[i] == \result.get(i));
-      @*/
-    public /*@ pure @*/ List<MessageInterface> getMessages() {
+    public List<MessageInterface> getMessages() {
         return messages;
     }
 
-    /*@ public normal_behavior
-      @ assignable \nothing;
-      @ ensures (\forall int i; 0 <= i && i < messages.length && i <= 4;
-      @           \result.contains(messages[i]) && \result.get(i) == messages[i]);
-      @ ensures \result.size() == ((messages.length < 5)? messages.length: 5);
-     */
-    public /*@ pure @*/ List<MessageInterface> getReceivedMessages() {
+    public List<MessageInterface> getReceivedMessages() {
         return messages.size() <= 5 ? messages : messages.subList(0, 5);
     }
 
@@ -223,16 +208,11 @@ public class Person implements PersonInterface {
         messages.addFirst(message);
     }
 
-    /*@ public normal_behavior
-      @ assignable money;
-      @ ensures money == \old(money) + num;
-      @*/
     public void addMoney(int num) {
         money += num;
     }
 
-    //@ ensures \result == money;
-    public /*@ pure @*/ int getMoney() {
+    public int getMoney() {
         return money;
     }
 

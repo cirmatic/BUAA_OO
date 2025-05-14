@@ -117,7 +117,7 @@ public class Tag implements TagInterface {
         }
     }
 
-    public void receiveForwardMessage (ForwardMessageInterface message) {
+    public void receiveForwardMessage(ForwardMessageInterface message) {
         for (PersonInterface pi : persons.values()) {
             pi.addSocialValue(message.getSocialValue());
             Person p  = (Person) pi;
