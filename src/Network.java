@@ -129,6 +129,7 @@ public class Network implements NetworkInterface {
             p2.tagRemove(p1);
             int common = countCommonNeighbors(id1, id2);
             tripleSum -= common;
+            unionFindSet.delete(id1, id2, adjacency);
         }
         modifyTags(pi1, pi2, oldValue);
     }
