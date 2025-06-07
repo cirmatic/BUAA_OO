@@ -77,6 +77,11 @@ public class Library {
     }
 
     private void qcs(LibraryQcsCmd cmd) {
+        String studentId = cmd.getStudentId();
+        if (!users.containsKey(studentId)) {
+            users.put(studentId, new User(studentId));
+        }
+
         PRINTER.info(cmd.getDate(), cmd.getStudentId(), users.get(cmd.getStudentId()).getCredit());
     }
 
