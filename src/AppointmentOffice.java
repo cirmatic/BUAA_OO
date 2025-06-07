@@ -2,7 +2,6 @@ import com.oocourse.library3.LibraryBookId;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 
@@ -35,8 +34,8 @@ public class AppointmentOffice {
         return appointmentTable.remove(studentId);
     }
 
-    public ArrayList<LibraryBookId> clearOvertimeBooks(LocalDate date) {
-        ArrayList<LibraryBookId> clearBooks = new ArrayList<>();
+    public HashMap<String, LibraryBookId> clearOvertimeBooks(LocalDate date) {
+        HashMap<String, LibraryBookId> clearBooks = new HashMap<>();
         Iterator<String> iterator = arriveTime.keySet().iterator();
         long diff = 0;
         while (iterator.hasNext()) {
@@ -45,7 +44,7 @@ public class AppointmentOffice {
             diff = ChronoUnit.DAYS.between(arriveDate, date);
             if (diff >= 5) {
                 iterator.remove();
-                clearBooks.add(appointmentTable.remove(studentId));
+                clearBooks.put(studentId, appointmentTable.remove(studentId));
             }
         }
         return clearBooks;

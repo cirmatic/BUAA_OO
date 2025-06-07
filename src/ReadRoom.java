@@ -1,10 +1,9 @@
 import com.oocourse.library3.LibraryBookId;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 
 public class ReadRoom {
-    private final HashMap<String, LibraryBookId> books = new HashMap<>();
+    private HashMap<String, LibraryBookId> books = new HashMap<>();
 
     public ReadRoom() {}
 
@@ -20,9 +19,9 @@ public class ReadRoom {
         return books.containsKey(studentId);
     }
 
-    public ArrayList<LibraryBookId> clearBooks() {
-        ArrayList<LibraryBookId> remainBooks = new ArrayList<>(books.values());
-        books.clear();
+    public HashMap<String, LibraryBookId> clearBooks() {
+        HashMap<String, LibraryBookId> remainBooks = books;
+        books = new HashMap<>();
         return remainBooks;
     }
 }

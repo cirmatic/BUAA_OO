@@ -5,9 +5,12 @@ import com.oocourse.library3.LibraryCloseCmd;
 import com.oocourse.library3.LibraryCommand;
 import com.oocourse.library3.LibraryMoveInfo;
 import com.oocourse.library3.LibraryOpenCmd;
+import com.oocourse.library3.LibraryQcsCmd;
 import com.oocourse.library3.LibraryReqCmd;
 import com.oocourse.library3.LibraryTrace;
 
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,6 +30,7 @@ public class Library {
     private final HashMap<String, LibraryBookIsbn> orderTable = new HashMap<>();
     private final ReadRoom readRoom = new ReadRoom();
     private final HashSet<LibraryBookIsbn> hotBooks = new HashSet<>();
+    private final HashMap<LibraryBookId, BorrowInfo> borrowInfos = new HashMap<>();
 
     public Library() {}
 
@@ -41,6 +45,8 @@ public class Library {
                 openLibrary((LibraryOpenCmd) command);
             } else if (command instanceof LibraryCloseCmd) {
                 closeLibrary((LibraryCloseCmd) command);
+            } else if (command instanceof LibraryQcsCmd) {
+                qcs((LibraryQcsCmd) command);
             } else {
                 handleCmd(command);
             }
@@ -59,13 +65,32 @@ public class Library {
         }
     }
 
+    private void dueBorrow(LocalDate nowDate) {
+        for (LibraryBookId id : borrowInfos.keySet()) {
+            BorrowInfo borrowInfo = borrowInfos.get(id);
+            long diff = ChronoUnit.DAYS.between(borrowInfo.getDueDate(), nowDate);
+            if (diff > 0) {
+                users.get(borrowInfo.getStudentId()).subCredit(5 * (int) diff);
+                borrowInfos.get(id).setDueDate(nowDate);
+            }
+        }
+    }
+
+    private void qcs(LibraryQcsCmd cmd) {
+        PRINTER.info(cmd.getDate(), cmd.getStudentId(), users.get(cmd.getStudentId()).getCredit());
+    }
+
     private void openLibrary(LibraryOpenCmd cmd) {
         ArrayList<LibraryMoveInfo> moveInfos = new ArrayList<>();
-        ArrayList<LibraryBookId> overTimeBooks =
+        HashMap<String, LibraryBookId> overTimeBookInfos =
             appointmentOffice.clearOvertimeBooks(cmd.getDate());
 
+        // 处理逾期还书
+        dueBorrow(cmd.getDate());
         // 处理appointment逾期的书
-        for (LibraryBookId bookId : overTimeBooks) {
+        for (String studentId : overTimeBookInfos.keySet()) {
+            LibraryBookId bookId = overTimeBookInfos.get(studentId);
+            users.get(studentId).subCredit(15);
             books.get(bookId).setLibraryBookState(LibraryBookState.BOOKSHELF);
             books.get(bookId).addLibraryTrace(new LibraryTrace(cmd.getDate(),
                 LibraryBookState.APPOINTMENT_OFFICE, LibraryBookState.BOOKSHELF));
@@ -108,7 +133,7 @@ public class Library {
     private void closeLibrary(LibraryCloseCmd cmd) {
         ArrayList<LibraryMoveInfo> moveInfos = new ArrayList<>();
         ArrayList<LibraryBookId> borrowedBooks = borrowReturnOffice.clearBooks();
-        ArrayList<LibraryBookId> readBooks = readRoom.clearBooks();
+        HashMap<String, LibraryBookId> readBookInfos = readRoom.clearBooks();
         ArrayList<LibraryBookId> removedHotBooks = hotBookShelf.clearBooks();
 
         // 处理borrow的书
@@ -122,7 +147,9 @@ public class Library {
         }
 
         // 处理readRoom的书
-        for (LibraryBookId bookId : readBooks) {
+        for (String studentId : readBookInfos.keySet()) {
+            LibraryBookId bookId = readBookInfos.get(studentId);
+            users.get(studentId).subCredit(10);
             books.get(bookId).setLibraryBookState(LibraryBookState.BOOKSHELF);
             books.get(bookId).addLibraryTrace(new LibraryTrace(cmd.getDate(),
                 LibraryBookState.READING_ROOM, LibraryBookState.BOOKSHELF));
@@ -188,29 +215,32 @@ public class Library {
         // borrowed输入只有isbn
         LibraryBookIsbn bookIsbn = req.getBookIsbn(); // 指令对应的书籍ISBN号（type-uid）
         String studentId = req.getStudentId(); // 指令对应的用户Id
+        User user = users.get(studentId);
+
         if (bookIsbn.getType() == LibraryBookIsbn.Type.A
-            || users.get(studentId).containsBook(bookIsbn)) {
+            || user.containsBook(bookIsbn) || user.getCredit() < 60) {
             PRINTER.reject(req);
         }
         else {
             LibraryBookId id = bookShelf.removeBook(bookIsbn);
+            if (id == null) {
+                id = hotBookShelf.removeBook(bookIsbn);
+            }
             if (id != null) {
                 books.get(id).setLibraryBookState(LibraryBookState.USER);
                 books.get(id).addLibraryTrace(new LibraryTrace(req.getDate(),
                     LibraryBookState.BOOKSHELF, LibraryBookState.USER));
-                users.get(studentId).addBook(id);
+                user.addBook(id);
                 hotBooks.add(bookIsbn);
+                if (id.getType() == LibraryBookIsbn.Type.B) {
+                    borrowInfos.put(id, new BorrowInfo(studentId, req.getDate(),
+                        req.getDate().plusDays(30)));
+                }
+                else if (id.getType() == LibraryBookIsbn.Type.C) {
+                    borrowInfos.put(id, new BorrowInfo(studentId, req.getDate(),
+                        req.getDate().plusDays(60)));
+                }
                 PRINTER.accept(req, id);
-                return;
-            }
-            LibraryBookId hotId = hotBookShelf.removeBook(bookIsbn);
-            if (hotId != null) {
-                books.get(hotId).setLibraryBookState(LibraryBookState.USER);
-                books.get(hotId).addLibraryTrace(new LibraryTrace(req.getDate(),
-                    LibraryBookState.HOT_BOOKSHELF, LibraryBookState.USER));
-                users.get(studentId).addBook(hotId);
-                hotBooks.add(bookIsbn);
-                PRINTER.accept(req, hotId);
                 return;
             }
             PRINTER.reject(req);
@@ -220,11 +250,12 @@ public class Library {
     private void ordered(LibraryReqCmd req) {
         LibraryBookIsbn bookIsbn = req.getBookIsbn();
         String studentId = req.getStudentId();
+        User user = users.get(studentId);
         if (orderTable.containsKey(studentId) || appointmentOffice.containsAppointment(studentId)) {
             PRINTER.reject(req);
         }
         else if (bookIsbn.getType() == LibraryBookIsbn.Type.A
-            || users.get(studentId).containsBook(bookIsbn)) {
+            || user.containsBook(bookIsbn) || user.getCredit() < 100) {
             PRINTER.reject(req);
         }
         else {
@@ -242,13 +273,25 @@ public class Library {
         books.get(bookId).addLibraryTrace(new LibraryTrace(req.getDate(),
             LibraryBookState.USER, LibraryBookState.BORROW_RETURN_OFFICE));
         borrowReturnOffice.addBook(bookId);
-        PRINTER.accept(req);
+
+        long diff = 0;
+        diff = ChronoUnit.DAYS.between(borrowInfos.get(bookId).getBorrowDate(), req.getDate());
+        borrowInfos.remove(bookId);
+        if ((bookId.getType() == LibraryBookIsbn.Type.B && diff <= 30) ||
+            (bookId.getType() == LibraryBookIsbn.Type.C && diff <= 60)) {
+            users.get(studentId).addCredit(10);
+            PRINTER.accept(req, "not overdue");
+        }
+        else {
+            PRINTER.accept(req, "overdue");
+        }
     }
 
     private void picked(LibraryReqCmd req) {
         LibraryBookIsbn bookIsbn = req.getBookIsbn();
         String studentId = req.getStudentId();
         LibraryBookId bookId = appointmentOffice.queryAppointment(studentId);
+
         if (bookId == null || users.get(studentId).containsBook(bookIsbn)) {
             PRINTER.reject(req);
         }
@@ -258,6 +301,14 @@ public class Library {
             books.get(bookId).addLibraryTrace(new LibraryTrace(req.getDate(),
                 LibraryBookState.APPOINTMENT_OFFICE, LibraryBookState.USER));
             users.get(studentId).addBook(bookId);
+            if (bookId.getType() == LibraryBookIsbn.Type.B) {
+                borrowInfos.put(bookId, new BorrowInfo(studentId, req.getDate(),
+                    req.getDate().plusDays(30)));
+            }
+            else if (bookId.getType() == LibraryBookIsbn.Type.C) {
+                borrowInfos.put(bookId, new BorrowInfo(studentId, req.getDate(),
+                    req.getDate().plusDays(60)));
+            }
             PRINTER.accept(req, bookId);
         }
     }
@@ -265,8 +316,13 @@ public class Library {
     private void read(LibraryReqCmd req) {
         LibraryBookIsbn bookIsbn = req.getBookIsbn();
         String studentId = req.getStudentId();
+        User user = users.get(studentId);
 
         if (readRoom.containsUser(studentId)) {
+            PRINTER.reject(req);
+        }
+        else if ((bookIsbn.getType() == LibraryBookIsbn.Type.A && user.getCredit() < 40) ||
+            user.getCredit() == 0) {
             PRINTER.reject(req);
         }
         else {
@@ -303,6 +359,7 @@ public class Library {
             LibraryBookState.BORROW_RETURN_OFFICE));
         readRoom.removeBook(studentId);
         borrowReturnOffice.addBook(id);
+        users.get(studentId).addCredit(10);
         PRINTER.accept(req);
     }
 }
