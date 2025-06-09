@@ -230,11 +230,18 @@ public class Library {
             LibraryBookId id = bookShelf.removeBook(bookIsbn);
             if (id == null) {
                 id = hotBookShelf.removeBook(bookIsbn);
+                if (id != null) {
+                    books.get(id).addLibraryTrace(new LibraryTrace(req.getDate(),
+                        LibraryBookState.HOT_BOOKSHELF, LibraryBookState.USER));
+                }
             }
-            if (id != null) {
-                books.get(id).setLibraryBookState(LibraryBookState.USER);
+            else {
                 books.get(id).addLibraryTrace(new LibraryTrace(req.getDate(),
                     LibraryBookState.BOOKSHELF, LibraryBookState.USER));
+            }
+
+            if (id != null) {
+                books.get(id).setLibraryBookState(LibraryBookState.USER);
                 user.addBook(id);
                 hotBooks.add(bookIsbn);
                 if (id.getType() == LibraryBookIsbn.Type.B) {
