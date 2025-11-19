@@ -59,7 +59,6 @@ public class Unit {
     }
 
     public boolean addable(Unit other) {
-        //System.out.println(Objects.equals(this.sin, other.getSin()));
         return Objects.equals(this.exp, other.getExp())
                 && Objects.equals(this.sin, other.getSin())
                 && Objects.equals(this.cos, other.getCos());
